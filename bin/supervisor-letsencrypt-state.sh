@@ -15,13 +15,13 @@ fail() {
 	exit 1
 }
 
-[ -n "${SUPERVISOR_TOKEN:-}" ] || fail "SUPERVISOR_TOKEN absent de l'environnement"
+[ -n "${SUPERVISOR_SOCKET:-}" ] || fail "SUPERVISOR_SOCKET absent de l'environnement"
 
 RESPONSE=""
 for endpoint in addons apps; do
 	RESPONSE=$(curl -f -s -m "$TIMEOUT" \
-		-H "Authorization: Bearer $SUPERVISOR_TOKEN" \
-		"http://supervisor/$endpoint/$SLUG/info") && break
+		--unix-socket "$SUPERVISOR_SOCKET" \
+		"http://localhost/$endpoint/$SLUG/info") && break
 	RESPONSE=""
 done
 [ -n "$RESPONSE" ] || fail "API Supervisor injoignable"

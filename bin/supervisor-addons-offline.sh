@@ -31,15 +31,15 @@ fail() {
 	exit 1
 }
 
-[ -n "${SUPERVISOR_TOKEN:-}" ] || fail "SUPERVISOR_TOKEN absent de l'environnement"
+[ -n "${SUPERVISOR_SOCKET:-}" ] || fail "SUPERVISOR_SOCKET absent de l'environnement"
 
 # Le renommage add-ons -> apps de HA 2026 n'a pas touché l'API Supervisor,
 # mais on tente les deux points d'entrée par précaution.
 RESPONSE=""
 for endpoint in addons apps; do
 	RESPONSE=$(curl -f -s -m "$TIMEOUT" \
-		-H "Authorization: Bearer $SUPERVISOR_TOKEN" \
-		"http://supervisor/$endpoint") && break
+		--unix-socket "$SUPERVISOR_SOCKET" \
+		"http://localhost/$endpoint") && break
 	RESPONSE=""
 done
 [ -n "$RESPONSE" ] || fail "API Supervisor injoignable"
