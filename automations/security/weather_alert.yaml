@@ -7,24 +7,28 @@ triggers:
   - trigger: state
     entity_id: !secret meteo_france_alert_entity
     to:
-      - Jaune
-      - Orange
-      - Rouge
+      - yellow
+      - orange
+      - red
     id: alert
   - trigger: state
     entity_id: !secret meteo_france_alert_entity
     from:
-      - Jaune
-      - Orange
-      - Rouge
-    to: Vert
+      - yellow
+      - orange
+      - red
+    to: green
     id: clear
 
 variables:
   alert_colors:
-    Jaune: 🟡
-    Orange: 🟠
-    Rouge: 🔴
+    yellow: 🟡
+    orange: 🟠
+    red: 🔴
+  alert_names:
+    yellow: jaune
+    orange: orange
+    red: rouge
 
 actions:
   - choose:
@@ -37,10 +41,10 @@ actions:
             data:
               recipient: signal_house
               title: >-
-                {{ alert_colors[trigger.to_state.state] }} Météo - Vigilance {{ trigger.to_state.state | lower }}
+                {{ alert_colors[trigger.to_state.state] }} Météo - Vigilance {{ alert_names[trigger.to_state.state] }}
               message: |-
                 {%- set ns = namespace(risks=[]) -%}
-                {%- for risk, level in trigger.to_state.attributes.items() if level is string and level in alert_colors -%}
+                {%- for risk, level in trigger.to_state.attributes.items() if level in ['Jaune', 'Orange', 'Rouge'] -%}
                   {%- set ns.risks = ns.risks + [risk] -%}
                 {%- endfor -%}
                 {{ ns.risks | join(', ') if ns.risks else 'Aucun motif détaillé communiqué par Météo-France.' }}

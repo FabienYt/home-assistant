@@ -35,9 +35,15 @@ variables:
     windy-variant: 🌬️ Venteux
 
   alert_colors:
-    Jaune: 🟡
-    Orange: 🟠
-    Rouge: 🔴
+    green: 🟢
+    yellow: 🟡
+    orange: 🟠
+    red: 🔴
+  alert_names:
+    green: vert
+    yellow: jaune
+    orange: orange
+    red: rouge
 
   days_fr:
     [Lundi, Mardi, Mercredi, Jeudi, Vendredi, Samedi, Dimanche]
@@ -82,7 +88,7 @@ actions:
         {%- set alert_state = expand(alert_entity) | first | default(none) -%}
         {%- set attrs = alert_state.attributes if alert_state else {} -%}
         {%- set ns = namespace(risks=[]) -%}
-        {%- for risk, level in attrs.items() if level is string and level in alert_colors -%}
+        {%- for risk, level in attrs.items() if level in ['Jaune', 'Orange', 'Rouge'] -%}
           {%- set ns.risks = ns.risks + [risk] -%}
         {%- endfor -%}
         {%- set bin_event = bin_agenda[bin_calendar_entity].events | first | default(none) -%}
@@ -93,7 +99,7 @@ actions:
         💧 Pluie {{ day.precipitation_probability | default(0, true) | round(0) | int }} % ({{ nb(day.precipitation) }} mm)
         💨 Vent {{ day.wind_speed | default(0, true) | round(0) | int }} km/h
         🌅 {{ hm(state_attr('sun.sun', 'next_rising')) }} · 🌇 {{ hm(state_attr('sun.sun', 'next_setting')) }}
-        {{ '🟢' if alert == 'Vert' else alert_colors[alert] | default('⚪', true) }} Vigilance {{ alert | lower }}{{ ' : ' ~ ns.risks | join(', ') if ns.risks else '' }}
+        {{ alert_colors[alert] | default('⚪', true) }} Vigilance {{ alert_names.get(alert, alert) }}{{ ' : ' ~ ns.risks | join(', ') if ns.risks else '' }}
         {%- if bin_event %}
         {{ '🟡' if 'jaune' in bin_event.summary | lower else '⚫' if 'gris' in bin_event.summary | lower else '🗑️' }} {{ bin_event.summary | replace('Ramassage - ', '') }} ramassée demain
         {%- endif %}
