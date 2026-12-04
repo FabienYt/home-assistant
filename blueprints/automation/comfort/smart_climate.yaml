@@ -185,9 +185,6 @@ actions:
       error: "{{ target - room - gain * outlook }}"
       setpoint: >-
         {% set step = state_attr(climate_entity, 'target_temp_step') or 0.5 %}
-        {% set base = [current, state_attr(climate_entity, 'current_temperature')
-                                | float(0) - 1] | max
-                      if error > 0 else current %}
         {% if trigger.id == 'target' %}
           {% set t = current + trigger.to_state.state | float(0)
                      - trigger.from_state.state
@@ -195,11 +192,11 @@ actions:
         {% elif trigger.id in ['quiet_start', 'quiet_end'] %}
           {% set t = current %}
         {% elif error >= 1 %}
-          {% set t = base + 2 * step %}
+          {% set t = current + 2 * step %}
         {% elif error <= -1 %}
-          {% set t = [base - 2 * step, (current + target) / 2] | min %}
+          {% set t = [current - 2 * step, (current + target) / 2] | min %}
         {% elif error | abs >= 0.3 %}
-          {% set t = base + (step if error > 0 else -step) %}
+          {% set t = current + (step if error > 0 else -step) %}
         {% else %}
           {% set t = current %}
         {% endif %}
