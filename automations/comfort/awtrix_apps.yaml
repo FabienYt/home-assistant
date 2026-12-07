@@ -5,9 +5,10 @@ description: ''
 
 triggers:
   - trigger: state
-    entity_id:
-      - sensor.salon_hoymiles_abris_bois_ac_power
-      - sensor.jardin_station_meteo_shelly_ecowitt_ws90_temperature
+    entity_id: sensor.salon_hoymiles_abris_bois_ac_power
+  - trigger: state
+    entity_id: weather.jardin
+    attribute: temperature
   - trigger: state
     entity_id: sensor.salon_awtrix_ng_mqtt_prefix
 
@@ -18,7 +19,7 @@ conditions:
 variables:
   prefix: "{{ states('sensor.salon_awtrix_ng_mqtt_prefix') }}"
   solar_entity: sensor.salon_hoymiles_abris_bois_ac_power
-  temperature_entity: sensor.jardin_station_meteo_shelly_ecowitt_ws90_temperature
+  temperature: "{{ state_attr('weather.jardin', 'temperature') }}"
 
 actions:
   - if:
@@ -33,12 +34,12 @@ actions:
 
   - if:
       - condition: template
-        value_template: "{{ has_value(temperature_entity) }}"
+        value_template: "{{ temperature is number }}"
     then:
       - action: mqtt.publish
         data:
           topic: "{{ prefix }}/cmd/apps/pushed/weather"
           payload: >-
-            {{ {'text': (states(temperature_entity) | float | round(1)) ~ '°C', 'icon': 'temperature'} | to_json }}
+            {{ {'text': (temperature | round(1)) ~ '°C', 'icon': 'temperature'} | to_json }}
 
 mode: restart

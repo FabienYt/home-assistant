@@ -225,7 +225,8 @@ sensor:
 
   - platform: homeassistant
     id: out_temp
-    entity_id: sensor.jardin_station_meteo_shelly_ecowitt_ws90_temperature
+    entity_id: weather.jardin
+    attribute: temperature
     internal: true
     on_value:
       - lvgl.label.update:
@@ -233,7 +234,8 @@ sensor:
           text: {format: "%s°", args: ["nord::fmt(x, 1).c_str()"]}
   - platform: homeassistant
     id: out_feels
-    entity_id: sensor.jardin_station_meteo_shelly_ecowitt_ws90_apparent_temperature
+    entity_id: weather.jardin
+    attribute: apparent_temperature
     internal: true
     on_value:
       - lvgl.label.update:
@@ -241,19 +243,22 @@ sensor:
           text: {format: "Ressenti %s°", args: ["nord::fmt(x, 1).c_str()"]}
   - platform: homeassistant
     id: out_wind
-    entity_id: sensor.jardin_station_meteo_shelly_ecowitt_ws90_wind_speed
+    entity_id: weather.jardin
+    attribute: wind_speed
     internal: true
     on_value:
       - script.execute: update_wind
   - platform: homeassistant
     id: out_wind_dir
-    entity_id: sensor.jardin_station_meteo_shelly_ecowitt_ws90_wind_direction
+    entity_id: weather.jardin
+    attribute: wind_bearing
     internal: true
     on_value:
       - script.execute: update_wind
   - platform: homeassistant
     id: out_gust
-    entity_id: sensor.jardin_station_meteo_shelly_ecowitt_ws90_gust_speed
+    entity_id: weather.jardin
+    attribute: wind_gust_speed
     internal: true
     on_value:
       - lvgl.label.update:
@@ -261,7 +266,8 @@ sensor:
           text: {format: "Rafales %s km/h", args: ["nord::fmt(x, 0).c_str()"]}
   - platform: homeassistant
     id: out_humidity
-    entity_id: sensor.jardin_station_meteo_shelly_ecowitt_ws90_humidity
+    entity_id: weather.jardin
+    attribute: humidity
     internal: true
     on_value:
       - lvgl.label.update:
@@ -269,7 +275,8 @@ sensor:
           text: {format: "%s %%", args: ["nord::fmt(x, 0).c_str()"]}
   - platform: homeassistant
     id: out_pressure
-    entity_id: sensor.jardin_station_meteo_shelly_ecowitt_ws90_pressure
+    entity_id: weather.jardin
+    attribute: pressure
     internal: true
     on_value:
       - lvgl.label.update:
@@ -304,7 +311,8 @@ sensor:
           text: {format: "Pluie %s %%", args: ["nord::fmt(x, 0).c_str()"]}
   - platform: homeassistant
     id: out_uv
-    entity_id: sensor.jardin_station_meteo_shelly_ecowitt_ws90_uv_index
+    entity_id: weather.jardin
+    attribute: uv_index
     internal: true
     on_value:
       - lvgl.label.update:
@@ -399,7 +407,7 @@ text_sensor:
                               id(font_value)->get_lv_font(), id(icon_forecast)->get_lv_font());
   - platform: homeassistant
     id: out_condition
-    entity_id: !secret meteo_france_weather_entity
+    entity_id: weather.jardin
     internal: true
     on_value:
       - lvgl.label.update:
@@ -415,14 +423,14 @@ text_sensor:
     on_value:
       - if:
           condition:
-            lambda: 'return x == "Jaune" || x == "Orange" || x == "Rouge";'
+            lambda: 'return x == "yellow" || x == "orange" || x == "red";'
           then:
             - lvgl.widget.update:
                 id: vigilance_badge
-                bg_color: !lambda 'return lv_color_hex(x == "Jaune" ? 0xEBCB8B : x == "Orange" ? 0xD08770 : 0xBF616A);'
+                bg_color: !lambda 'return lv_color_hex(x == "yellow" ? 0xEBCB8B : x == "orange" ? 0xD08770 : 0xBF616A);'
             - lvgl.label.update:
                 id: vigilance_label
-                text: {format: "Vigilance %s", args: ["str_lower_case(x).c_str()"]}
+                text: {format: "Vigilance %s", args: ['x == "yellow" ? "jaune" : x == "orange" ? "orange" : "rouge"']}
             - lvgl.widget.show: vigilance_badge
           else:
             - lvgl.widget.hide: vigilance_badge

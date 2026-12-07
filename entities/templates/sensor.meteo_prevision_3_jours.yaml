@@ -9,8 +9,10 @@ triggers:
     minutes: /30
 
 actions:
+  # weather.jardin fills its forecast on the same triggers: let it go first.
+  - delay: "00:00:10"
   - variables:
-      weather: !secret meteo_france_weather_entity
+      weather: weather.jardin
   - action: weather.get_forecasts
     target:
       entity_id: "{{ weather }}"
@@ -36,6 +38,8 @@ sensor:
     unique_id: 'c0d5ac2c-5df2-4214-bd71-8659b0779c03'
 
     icon: mdi:weather-partly-cloudy
+
+    availability: '{{ days | count > 0 }}'
 
     state: '{{ days[0].condition }}'
 

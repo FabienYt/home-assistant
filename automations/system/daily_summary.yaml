@@ -10,7 +10,7 @@ triggers:
 conditions: []
 
 variables:
-  weather_entity: !secret meteo_france_weather_entity
+  weather_entity: weather.jardin
   alert_entity: !secret meteo_france_alert_entity
   energy_entity: sensor.energy_yesterday
   solar_forecast_entity: sensor.energy_production_today

@@ -1,0 +1,105 @@
+---
+# Current conditions from the WS90 station, then Meteo-France, then Met.no.
+# Forecasts from Meteo-France, then Met.no.
+triggers:
+  - trigger: homeassistant
+    event: start
+  - trigger: event
+    event_type: event_template_reloaded
+  - trigger: time_pattern
+    minutes: /1
+  - trigger: state
+    entity_id: sensor.jardin_station_meteo_shelly_ecowitt_ws90_weather_condition
+    to:
+    for: "00:00:05"
+
+actions:
+  - variables:
+      primary: !secret meteo_france_weather_entity
+      backup: weather.forecast_maison
+      station: jardin_station_meteo_shelly_ecowitt_ws90
+      # Wind speed is the heartbeat: the other sensors can stay unchanged for hours.
+      station_ok: >-
+        {{ has_value('sensor.' ~ station ~ '_wind_speed')
+           and now() - states['sensor.' ~ station ~ '_wind_speed'].last_reported
+               < timedelta(hours=1) }}
+  - action: weather.get_forecasts
+    target:
+      entity_id: ["{{ primary }}", "{{ backup }}"]
+    data:
+      type: hourly
+    response_variable: hourly
+    continue_on_error: true
+  - action: weather.get_forecasts
+    target:
+      entity_id: ["{{ primary }}", "{{ backup }}"]
+    data:
+      type: daily
+    response_variable: daily
+    continue_on_error: true
+  - variables:
+      # 4.7 hPa: station to sea-level pressure, median gap with both services over a week.
+      current: >-
+        {% set ns = namespace(values={}) %}
+        {% for key, sensor in {
+          'temperature': 'temperature',
+          'apparent_temperature': 'apparent_temperature',
+          'humidity': 'humidity',
+          'dew_point': 'dew_point',
+          'pressure': 'pressure',
+          'wind_bearing': 'wind_direction',
+          'wind_speed': 'wind_speed',
+          'wind_gust_speed': 'gust_speed',
+          'uv_index': 'uv_index'}.items() %}
+          {% set local = states('sensor.' ~ station ~ '_' ~ sensor) | float(none)
+             if station_ok else none %}
+          {% set local = (local + 4.7) | round(1)
+             if key == 'pressure' and local is number else local %}
+          {% set ns.values = dict(ns.values, **{key:
+            [local, state_attr(primary, key), state_attr(backup, key)]
+            | select('number') | first | default(none)}) %}
+        {% endfor %}
+        {{ ns.values }}
+
+weather:
+  - default_entity_id: weather.jardin
+    name: Jardin
+    unique_id: 'bacbcf2f-8171-4229-a41f-1f5336ee89db'
+
+    attribution: Shelly Ecowitt WS90, Météo-France, Met.no
+
+    # The station guesses the sky from illuminance: only its rain, snow and
+    # full sun are reliable, clear-night just means dark.
+    condition: >-
+      {% set local = states('sensor.' ~ station ~ '_weather_condition')
+         if station_ok else none %}
+      {% set sky = [states(primary), states(backup), local]
+         | reject('in', ['unknown', 'unavailable', none]) | first | default(none) %}
+      {% if sky in ['lightning', 'lightning-rainy'] %}{{ sky }}
+      {% elif local in ['rainy', 'pouring', 'snowy', 'sunny'] %}{{ local }}
+      {% elif local == 'hail' %}rainy
+      {% elif station_ok and sky in ['rainy', 'pouring']
+         and is_state('binary_sensor.' ~ station ~ '_rain_status', 'off') %}cloudy
+      {% else %}{{ sky }}
+      {% endif %}
+
+    temperature: '{{ current.temperature }}'
+    temperature_unit: °C
+    apparent_temperature: '{{ current.apparent_temperature }}'
+    humidity: '{{ current.humidity }}'
+    dew_point: '{{ current.dew_point }}'
+    pressure: '{{ current.pressure }}'
+    pressure_unit: hPa
+    wind_bearing: '{{ current.wind_bearing }}'
+    wind_speed: '{{ current.wind_speed }}'
+    wind_gust_speed: '{{ current.wind_gust_speed }}'
+    wind_speed_unit: km/h
+    uv_index: '{{ current.uv_index }}'
+    precipitation_unit: mm
+
+    forecast_hourly: >-
+      {% set r = hourly | default({}, true) %}
+      {{ r.get(primary, {}).get('forecast') or r.get(backup, {}).get('forecast') or [] }}
+    forecast_daily: >-
+      {% set r = daily | default({}, true) %}
+      {{ r.get(primary, {}).get('forecast') or r.get(backup, {}).get('forecast') or [] }}

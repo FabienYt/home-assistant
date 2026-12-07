@@ -10,8 +10,10 @@ triggers:
     minutes: /15
 
 actions:
+  # weather.jardin fills its forecast on the same triggers: let it go first.
+  - delay: "00:00:10"
   - variables:
-      weather: !secret meteo_france_weather_entity
+      weather: weather.jardin
   - action: weather.get_forecasts
     target:
       entity_id: "{{ weather }}"
