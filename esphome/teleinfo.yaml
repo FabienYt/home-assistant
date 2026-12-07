@@ -19,7 +19,7 @@ debug:
 
 teleinfo:
   id: teleinfo_main
-  update_interval: 5s
+  update_interval: 500ms  # must stay below the frame duration (~1s) or the UART buffer overflows
   historical_mode: true  # false en mode standard
 
 globals:
@@ -73,6 +73,7 @@ sensor:
     teleinfo_id: teleinfo_main
     filters: &index_filters
       - filter_out: 0
+      - throttle: 5s
       - lambda: |-
           float MAX_DIFFERENCE = 10000.0;
           static float last_value = NAN;
@@ -105,6 +106,8 @@ sensor:
     teleinfo_id: teleinfo_main
     unit_of_measurement: VA
     force_update: true
+    filters:
+      - throttle: 5s
     on_value:
       - lambda: 'id(teleinfo_frame_count) += 1;'
 
@@ -118,6 +121,8 @@ sensor:
     teleinfo_id: teleinfo_main
     unit_of_measurement: A
     force_update: true
+    filters:
+      - throttle: 5s
 
   - platform: template
     name: "Boot Count"
