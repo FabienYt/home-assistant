@@ -1,0 +1,34 @@
+---
+sensor:
+  - default_entity_id: sensor.low_battery_devices
+    name: Batteries - Niveau faible
+    unique_id: 'd66dabe1-df91-4541-9406-c63e553d9c24'
+
+    state: >-
+      {%- set listed = this.attributes.entities | default([], true) if this is defined else [] -%}
+      {%- set ns = namespace(entities=[]) -%}
+      {%- for s in states | selectattr('domain', 'in', ['sensor', 'binary_sensor'])
+                          | selectattr('attributes.device_class', 'defined')
+                          | selectattr('attributes.device_class', 'eq', 'battery') -%}
+        {%- if (s.domain == 'sensor' and s.state | is_number and s.state | float < 20)
+              or (s.domain == 'binary_sensor' and s.state == 'on')
+              or (s.entity_id in listed and s.state in ['unavailable', 'unknown']) -%}
+          {%- set ns.entities = ns.entities + [s.entity_id] -%}
+        {%- endif -%}
+      {%- endfor -%}
+      {{ ns.entities | count }}
+
+    attributes:
+      entities: >-
+        {%- set listed = this.attributes.entities | default([], true) if this is defined else [] -%}
+        {%- set ns = namespace(entities=[]) -%}
+        {%- for s in states | selectattr('domain', 'in', ['sensor', 'binary_sensor'])
+                            | selectattr('attributes.device_class', 'defined')
+                            | selectattr('attributes.device_class', 'eq', 'battery') -%}
+          {%- if (s.domain == 'sensor' and s.state | is_number and s.state | float < 20)
+                or (s.domain == 'binary_sensor' and s.state == 'on')
+                or (s.entity_id in listed and s.state in ['unavailable', 'unknown']) -%}
+            {%- set ns.entities = ns.entities + [s.entity_id] -%}
+          {%- endif -%}
+        {%- endfor -%}
+        {{ ns.entities | sort }}

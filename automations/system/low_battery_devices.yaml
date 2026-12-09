@@ -13,15 +13,20 @@ triggers:
   - trigger: time
     at: '09:00:00'
     id: daily
-  - trigger: template
-    value_template: >-
-      {{ states.binary_sensor
-         | selectattr('attributes.device_class', 'eq', 'battery')
-         | selectattr('state', 'eq', 'on') | list | count > 0 }}
-    id: hardware_alert
+  - trigger: state
+    entity_id: sensor.low_battery_devices
+    attribute: entities
+    for: '00:02:00'
+    id: change
 
-variables:
-  battery_low_threshold: 20
+conditions:
+  - condition: template
+    value_template: >-
+      {{ trigger.id != 'change'
+         or (trigger.from_state is not none
+             and trigger.to_state is not none
+             and trigger.from_state.state not in ['unavailable', 'unknown']
+             and trigger.to_state.state not in ['unavailable', 'unknown']) }}
 
 actions:
   - alias: Attente de la remontée des états au démarrage
@@ -32,23 +37,28 @@ actions:
       - delay: '00:01:00'
 
   - variables:
+      batteries: >-
+        {% if trigger.id == 'change' %}
+          {{ trigger.to_state.attributes.entities | default([], true)
+             | reject('in', trigger.from_state.attributes.entities | default([], true)) | list }}
+        {% else %}
+          {{ state_attr('sensor.low_battery_devices', 'entities') | default([], true) }}
+        {% endif %}
       low_batteries: >-
-        {% set ns = namespace(batteries=[]) %}
-        {% for battery in states.sensor
-           | selectattr('attributes.device_class', 'eq', 'battery')
-           | selectattr('state', 'is_number') %}
-          {% if battery.state | float < battery_low_threshold %}
-            {% set ns.batteries = ns.batteries
+        {% set ns = namespace(levels=[], offline=[]) %}
+        {% for battery in expand(batteries) | selectattr('domain', 'eq', 'sensor') %}
+          {% if battery.state | is_number %}
+            {% set ns.levels = ns.levels
                + [{'entity_id': battery.entity_id,
                    'level': battery.state | float | round(0) | int}] %}
+          {% else %}
+            {% set ns.offline = ns.offline + [{'entity_id': battery.entity_id, 'level': none}] %}
           {% endif %}
         {% endfor %}
-        {{ ns.batteries | sort(attribute='level') }}
+        {{ (ns.levels | sort(attribute='level')) + ns.offline }}
       hardware_alerts: >-
         {% set ns = namespace(batteries=[]) %}
-        {% for battery in states.binary_sensor
-           | selectattr('attributes.device_class', 'eq', 'battery')
-           | selectattr('state', 'eq', 'on') %}
+        {% for battery in expand(batteries) | selectattr('domain', 'eq', 'binary_sensor') %}
           {% set ns.batteries = ns.batteries
              + [{'entity_id': battery.entity_id, 'level': none}] %}
         {% endfor %}
