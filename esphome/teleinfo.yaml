@@ -9,18 +9,12 @@ substitutions:
 packages:
   device: !include devices/olimex_esp32_poe_iso.yaml
 
-esphome:
-  on_boot:
-    priority: -100
-    then:
-      - lambda: 'id(boot_count)++;'
-
 debug:
 
 teleinfo:
   id: teleinfo_main
   update_interval: 500ms  # must stay below the frame duration (~1s) or the UART buffer overflows
-  historical_mode: true  # false en mode standard
+  historical_mode: false
 
 globals:
   - id: teleinfo_frame_count
@@ -30,10 +24,6 @@ globals:
   - id: teleinfo_last_frame_count
     type: int
     restore_value: false
-    initial_value: '0'
-  - id: boot_count
-    type: uint32_t
-    restore_value: true
     initial_value: '0'
 
 interval:
@@ -54,7 +44,7 @@ interval:
 uart:
   id: uart_bus
   rx_pin: GPIO36
-  baud_rate: 1200  # 9600 en mode standard
+  baud_rate: 9600
   parity: EVEN
   data_bits: 7
   stop_bits: 1
@@ -63,7 +53,7 @@ uart:
 sensor:
   # Index
   - platform: teleinfo
-    tag_name: "HCHP"
+    tag_name: "EASF02"
     name: "Index - Heures pleines"
     icon: mdi:gauge
     id: peak_hours
@@ -85,7 +75,7 @@ sensor:
           window_size: 4
 
   - platform: teleinfo
-    tag_name: "HCHC"
+    tag_name: "EASF01"
     name: "Index - Heures creuses"
     icon: mdi:gauge
     id: offpeak_hours
@@ -97,7 +87,7 @@ sensor:
 
   # Others
   - platform: teleinfo
-    tag_name: "PAPP"
+    tag_name: "SINSTS"
     name: "Puissance apparente"
     icon: mdi:flash
     id: apparent_power
@@ -112,7 +102,20 @@ sensor:
       - lambda: 'id(teleinfo_frame_count) += 1;'
 
   - platform: teleinfo
-    tag_name: "IINST"
+    tag_name: "URMS1"
+    name: "Tension efficace"
+    icon: mdi:sine-wave
+    id: rms_voltage
+    device_class: "voltage"
+    state_class: "measurement"
+    teleinfo_id: teleinfo_main
+    unit_of_measurement: V
+    accuracy_decimals: 0
+    filters:
+      - throttle: 30s
+
+  - platform: teleinfo
+    tag_name: "IRMS1"
     name: "Intensité"
     icon: mdi:current-ac
     id: current
@@ -124,26 +127,20 @@ sensor:
     filters:
       - throttle: 5s
 
-  - platform: template
-    name: "Boot Count"
-    lambda: 'return id(boot_count);'
-    accuracy_decimals: 0
-    update_interval: 60s
-
 text_sensor:
-  - platform: debug
-    reset_reason:
-      name: "Reset Reason"
-
   - platform: teleinfo
-    tag_name: "PTEC"
+    tag_name: "LTARF"
     name: "Période Tarifaire en cours"
     icon: mdi:information
     teleinfo_id: teleinfo_main
     filters:
       - lambda: |-
-          if (x.length() >= 2) {
-            return x.substr(0, 2);
+          const auto npos = std::string::npos;
+          
+          if (x.find("HEURE") != npos && x.find("CREUSE") != npos) {
+            return "HC";
+          } else if (x.find("HEURE") != npos && x.find("PLEINE") != npos) {
+            return "HP";
           } else {
             return x;
           }
