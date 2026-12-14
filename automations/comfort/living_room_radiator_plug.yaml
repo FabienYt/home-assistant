@@ -1,0 +1,28 @@
+---
+id: living_room_radiator_plug
+alias: Prise radiateur salon - Heures creuses
+description: ''
+
+triggers:
+  - trigger: state
+    entity_id:
+      - switch.salon_prise_radiateur
+    from:
+      - unavailable
+      - unknown
+  - trigger: state
+    entity_id:
+      - sensor.periode_tarifaire
+  - trigger: event
+    event_type: automation_reloaded
+  - trigger: time_pattern
+    minutes: /15
+
+conditions: []
+
+actions:
+  - action: "switch.turn_{{ 'on' if is_state('sensor.periode_tarifaire', 'HC') else 'off' }}"
+    target:
+      entity_id: switch.salon_prise_radiateur
+
+mode: restart
