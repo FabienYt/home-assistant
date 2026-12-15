@@ -8,7 +8,8 @@ sensor:
       {%- set stale_thresholds = {'apparent_power': 20, 'current': 20} -%}
       {%- set stale_thresholds_min = {'Hoymiles': 1440, 'Cellier - Interrupteur - Chargeur des VE': 1440,
                                       'Chambre de Jade - Prise anti-moustique': 1440,
-                                      'Salle de jeux - Prise anti-moustique': 1440} -%}
+                                      'Salle de jeux - Prise anti-moustique': 1440,
+                                      'Salon - Prise radiateur': 1440} -%}
       {%- set ns = namespace(sensors=[]) -%}
       {%- set mqtt = integration_entities('mqtt') -%}
       {%- for s in expand(integration_entities('esphome') + mqtt)
@@ -34,7 +35,8 @@ sensor:
         {%- set stale_thresholds = {'apparent_power': 20, 'current': 20} -%}
         {%- set stale_thresholds_min = {'Hoymiles': 1440, 'Cellier - Interrupteur - Chargeur des VE': 1440,
                                         'Chambre de Jade - Prise anti-moustique': 1440,
-                                        'Salle de jeux - Prise anti-moustique': 1440} -%}
+                                        'Salle de jeux - Prise anti-moustique': 1440,
+                                        'Salon - Prise radiateur': 1440} -%}
         {%- set ns = namespace(sensors=[]) -%}
         {%- set mqtt = integration_entities('mqtt') -%}
         {%- for s in expand(integration_entities('esphome') + mqtt)
