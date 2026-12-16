@@ -102,6 +102,7 @@ clés suivantes :
 | `lldap_*`     | URL du serveur LLDAP pour l'authentification              |
 | `apprise_*`   | URL et identifiants de la passerelle de notifications      |
 | `esphome_*`   | Wi-Fi, OTA, interface web et clés d'API des appareils      |
+| `daycare_*`   | Prénoms et calendrier de travail pour les trajets crèche   |
 
 Seule exception versionnée : `esphome/secrets.yaml`, qui ne contient aucune valeur,
 seulement la redirection `<<: !include ../secrets.yaml`. Sans lui, les compilations

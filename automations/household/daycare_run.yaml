@@ -1,0 +1,52 @@
+---
+id: daycare_run
+alias: Crèche - Trajets du lendemain
+description: ''
+
+triggers:
+  - trigger: time
+    at: "18:00:00"
+
+conditions:
+  - condition: time
+    weekday: [sun, mon, tue, wed, thu]
+
+variables:
+  daycare_calendar_entity: calendar.creche
+  work_calendar_entity: !secret daycare_work_calendar_entity
+  working_parent: !secret daycare_working_parent
+  other_parent: !secret daycare_other_parent
+
+actions:
+  - action: calendar.get_events
+    target:
+      entity_id:
+        - "{{ daycare_calendar_entity }}"
+        - "{{ work_calendar_entity }}"
+    data:
+      start_date_time: "{{ (today_at('00:00') + timedelta(days=1)).strftime('%Y-%m-%d %H:%M:%S') }}"
+      end_date_time: "{{ (today_at('00:00') + timedelta(days=2)).strftime('%Y-%m-%d %H:%M:%S') }}"
+    response_variable: agenda
+
+  - if:
+      - condition: template
+        value_template: "{{ agenda[daycare_calendar_entity].events | count > 0 }}"
+    then:
+      - action: script.notification_management
+        data:
+          recipient: signal_house
+          title: 👶 Crèche - Trajets de demain
+          message: |-
+            {%- macro who(time) %}{{ other_parent if agenda[work_calendar_entity].events
+              | selectattr('start', 'le', time) | selectattr('end', 'ge', time) | list
+              else working_parent }}{% endmacro -%}
+            {%- macro hm(value) %}{{ value | as_timestamp | timestamp_custom('%Hh%M') }}{% endmacro -%}
+            {%- set daycare = agenda[daycare_calendar_entity].events | first -%}
+            {%- set dropoff = who(daycare.start) -%}
+            {%- set pickup = who(daycare.end) -%}
+            🌅 {{ dropoff }} dépose le petit loup à {{ hm(daycare.start) }}
+            🏡 {{ pickup }} le récupère à {{ hm(daycare.end) }}
+
+            {{ '💪 Doublé pour ' ~ dropoff ~ ', bon courage !' if dropoff == pickup else "🤝 Travail d'équipe, bonne journée !" }}
+
+mode: single
