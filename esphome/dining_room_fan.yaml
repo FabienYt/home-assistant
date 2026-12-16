@@ -8,4 +8,4 @@ substitutions:
   wifi_ap_ssid: "AP - Ventilateur salle à manger"
 
 packages:
-  device: !include devices/create_ceiling_fan.yaml
+  device: !include hardware/create_ceiling_fan.yaml

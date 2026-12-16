@@ -7,7 +7,7 @@ substitutions:
   logger_level: DEBUG
 
 packages:
-  device: !include devices/olimex_esp32_poe_iso.yaml
+  device: !include hardware/olimex_esp32_poe_iso.yaml
 
 debug:
 

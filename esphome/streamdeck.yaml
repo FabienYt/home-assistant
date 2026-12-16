@@ -9,5 +9,5 @@ substitutions:
   web_server_local: "false"
 
 packages:
-  device: !include devices/guition_jc1060p470.yaml
+  device: !include hardware/guition_jc1060p470.yaml
   dashboard: !include components/nord_dashboard.yaml

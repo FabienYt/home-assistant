@@ -7,4 +7,4 @@ substitutions:
   logger_level: INFO
 
 packages:
-  device: !include devices/waveshare_esp32_s3_eth.yaml
+  device: !include hardware/waveshare_esp32_s3_eth.yaml
